@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Water Tracker & Plant Mascot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #e0f7fa 0%, #80deea 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #006064;
+      transition: background-color 0.3s ease;
+    }
+
+    /* Screen Flasher Animation */
+    .flash-alert {
+      animation: screenFlash 1s infinite alternate !important;
+    }
+    @keyframes screenFlash {
+      0% { background-color: #e0f7fa; }
+      100% { background-color: #ff80ab; }
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+      position: relative;
+    }
+
+    h1 { font-size: 1.5rem; color: #00838f; margin-bottom: 5px; }
+    .shortcut-hint { font-size: 0.75rem; color: #0097a7; margin-bottom: 10px; }
+
+    /* Mascot & Glass Stage */
+    .stage {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      height: 150px;
+      margin: 15px 0;
+      background: #f4fbfb;
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid #b2ebf2;
+    }
+
+    /* Pixel Plant Mascot */
+    .mascot-container {
+      text-align: center;
+      width: 110px;
+    }
+    .plant-avatar {
+      font-size: 3.5rem;
+      transition: transform 0.3s ease, filter 0.3s ease;
+      display: inline-block;
+    }
+    .plant-status {
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin-top: 4px;
+      color: #00796b;
+    }
+
+    /* Animated Glass CSS */
+    .glass-container {
+      width: 70px;
+      height: 110px;
+      border: 3px solid #00acc1;
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      position: relative;
+      overflow: hidden;
+      background: rgba(224, 247, 250, 0.3);
+    }
+    .water-fill {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 0%;
+      background: #26c6da;
+      transition: height 0.8s ease-in-out;
+    }
+    .water-wave {
+      position: absolute;
+      top: -8px;
+      left: 0;
+      width: 200%;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 40%;
+      animation: wave 3s infinite linear;
+    }
+    @keyframes wave {
+      0% { transform: translateX(0) rotate(0deg); }
+      100% { transform: translateX(-50%) rotate(360deg); }
+    }
+
+    /* Timer & Progress */
+    .timer-display { font-size: 2.8rem; font-weight: bold; margin: 5px 0; color: #006064; }
+    .status-msg { font-size: 0.85rem; margin-bottom: 12px; font-weight: 600; min-height: 20px; }
+    
+    .progress-box { margin: 10px 0 15px 0; text-align: left; }
+    .progress-info { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; }
+    .progress-bar-bg { background: #e0f7fa; border-radius: 10px; height: 12px; overflow: hidden; }
+    .progress-bar-fill { background: #00acc1; height: 100%; width: 0%; transition: width 0.5s ease; }
+
+    /* Controls Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.8rem;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 2px; }
+    .sound-row { display: flex; gap: 4px; }
+    input, select {
+      padding: 5px 6px;
+      border: 1.5px solid #b2ebf2;
+      border-radius: 6px;
+      outline: none;
+      font-size: 0.8rem;
+      width: 100%;
+    }
+    .checkbox-group {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .checkbox-group input { width: auto; }
+
+    /* Action Buttons */
+    .btn-group { display: flex; flex-direction: column; gap: 6px; }
+    button {
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-drink { background-color: #00acc1; color: white; }
+    .btn-drink:hover { background-color: #00838f; }
+    .btn-drink:disabled { background-color: #b2dfdb; cursor: not-allowed; }
+    .btn-snooze { background-color: #ffb74d; color: white; }
+    .btn-snooze:disabled { background-color: #ffe0b2; cursor: not-allowed; }
+    .btn-start { background-color: #26a69a; color: white; }
+    .btn-test { background-color: #80deea; color: #006064; padding: 4px 8px; font-size: 0.75rem; width: auto; white-space: nowrap; }
+    .btn-perm { background-color: #78909c; color: white; font-size: 0.75rem; padding: 5px; }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="appCard">
+    <h1>💧 Smart Water Tracker</h1>
+    <div class="shortcut-hint">Shortcuts: Press <b>D</b> to Drink | <b>S</b> to Snooze</div>
+
+    <!-- Interactive Visual Stage -->
+    <div class="stage">
+      <!-- Mascot Container -->
+      <div class="mascot-container">
+        <div class="plant-avatar" id="plantMascot">🌱</div>
+        <div class="plant-status" id="plantStateText">Sprout (Happy)</div>
+      </div>
+
+      <!-- Water Glass Visual -->
+      <div class="glass-container">
+        <div class="water-fill" id="waterFill">
+          <div class="water-wave"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Progress -->
+    <div class="progress-box">
+      <div class="progress-info">
+        <span>Daily Goal Intake</span>
+        <span id="progressText">0 / 2000 mL</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </div>
+
+    <div class="timer-display" id="timer">30:00</div>
+    <div class="status-msg" id="status">Ready to track. Press Start!</div>
+
+    <!-- Options Grid -->
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Interval (Min):</label>
+        <input type="number" id="intervalInput" value="30" min="1" max="180">
+      </div>
+      <div class="form-group">
+        <label>Daily Goal (mL):</label>
+        <input type="number" id="goalInput" value="2000" step="100">
+      </div>
+      <div class="form-group">
+        <label>Glass Size (mL):</label>
+        <input type="number" id="glassInput" value="250" step="50">
+      </div>
+      <div class="form-group">
+        <label>Notification Sound:</label>
+        <div class="sound-row">
+          <select id="soundSelect"></select>
+          <button class="btn-test" onclick="previewSound()">🔊 Test</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Quiet Start:</label>
+        <input type="time" id="quietStart" value="22:00">
+      </div>
+      <div class="form-group">
+        <label>Quiet End:</label>
+        <input type="time" id="quietEnd" value="07:00">
+      </div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="flashToggle" checked>
+        <label for="flashToggle">Enable Screen Flasher Alert (Visual Mode)</label>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="btn-group">
+      <button class="btn-start" id="startBtn" onclick="startSystem()">Start System</button>
+      <button class="btn-drink" id="drinkBtn" onclick="confirmDrink()" disabled>I Drank Water 🥤 (D)</button>
+      <button class="btn-snooze" id="snoozeBtn" onclick="snoozeTimer()" disabled>Snooze 5 Mins 💤 (S)</button>
+      <button class="btn-perm" id="permBtn" onclick="requestNotificationPermission()">Enable Desktop Notifications</button>
+    </div>
+  </div>
+
+  <script>
+    let timerInterval = null, audioLoop = null, timeRemaining = 0;
+    let isNotificationActive = false, alarmStartTime = 0;
+    let currentIntake = 0;
+    let isWilting = false;
+    let audioCtx = null;
+
+    const sounds = [
+      "Soft Chime", "Standard Alarm", "Gentle Rain", "Ocean Wave", "Digital Beep",
+      "Marimba Drop", "Subtle Pulse", "Echo Bell", "Rising Tone", "Harmonic Trio",
+      "Siren Ping", "Zen Bowl", "Arcade Jump", "Trill Chirp", "Two-Tone Doorbell",
+      "Radar Sweep", "Crystal Ring", "Bright Synth", "Glockenspiel", "Low Whistle"
+    ];
+
+    // Populate dropdown options
+    const soundSelect = document.getElementById('soundSelect');
+    sounds.forEach((snd, idx) => {
+      let opt = document.createElement('option');
+      opt.value = idx;
+      opt.innerText = `${idx + 1}. ${snd}`;
+      soundSelect.appendChild(opt);
+    });
+
+    window.onload = () => {
+      loadSettings();
+      checkDateReset();
+      updateUI();
+      if ("Notification" in window && Notification.permission === "granted") {
+        document.getElementById('permBtn').style.display = 'none';
+      }
+    };
+
+    // Keyboard Shortcuts Listener (D = Drink, S = Snooze)
+    document.addEventListener('keydown', (e) => {
+      // Avoid shortcuts when typing in inputs
+      if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'd') {
+        const drinkBtn = document.getElementById('drinkBtn');
+        if (!drinkBtn.disabled) confirmDrink();
+      } else if (key === 's') {
+        const snoozeBtn = document.getElementById('snoozeBtn');
+        if (!snoozeBtn.disabled) snoozeTimer();
+      }
+    });
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    // Synthesized Audio Engine (20 Sounds)
+    function playAudioTone(typeIndex, volume) {
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(volume, now);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      switch(parseInt(typeIndex)) {
+        case 0: // Soft Chime
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.start(now); osc.stop(now + 0.8);
+          break;
+        case 1: // Standard Alarm
+          osc.type = 'square'; osc.frequency.setValueAtTime(800, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.3);
+          break;
+        case 2: // Gentle Rain
+          const bufferSize = audioCtx.sampleRate * 0.5;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          noise.connect(gain); noise.start(now);
+          break;
+        case 3: // Ocean Wave
+          osc.type = 'sine'; osc.frequency.setValueAtTime(120, now);
+          osc.frequency.linearRampToValueAtTime(200, now + 0.4);
+          osc.frequency.linearRampToValueAtTime(100, now + 0.8);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+          osc.start(now); osc.stop(now + 0.9);
+          break;
+        case 4: // Digital Beep
+          osc.type = 'sine'; osc.frequency.setValueAtTime(1046.5, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+          break;
+        case 5: // Marimba Drop
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(700, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.3);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now); osc.stop(now + 0.35);
+          break;
+        case 6: // Subtle Pulse
+          osc.type = 'sine'; osc.frequency.setValueAtTime(300, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.start(now); osc.stop(now + 0.5);
+          break;
+        case 7: // Echo Bell
+          osc.type = 'sine'; osc.frequency.setValueAtTime(1320, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+          osc.start(now); osc.stop(now + 1.2);
+          break;
+        case 8: // Rising Tone
+          osc.type = 'sine'; osc.frequency.setValueAtTime(400, now);
+          osc.frequency.linearRampToValueAtTime(1200, now + 0.4);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.start(now); osc.stop(now + 0.5);
+          break;
+        case 9: // Harmonic Trio
+          [440, 554.37, 659.25].forEach(f => {
+            let o = audioCtx.createOscillator();
+            o.frequency.value = f;
+            o.connect(gain); o.start(now); o.stop(now + 0.6);
+          });
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          break;
+        case 10: // Siren Ping
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(600, now);
+          osc.frequency.linearRampToValueAtTime(900, now + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.25);
+          break;
+        case 11: // Zen Bowl
+          osc.type = 'sine'; osc.frequency.setValueAtTime(220, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+          osc.start(now); osc.stop(now + 1.8);
+          break;
+        case 12: // Arcade Jump
+          osc.type = 'square'; osc.frequency.setValueAtTime(150, now);
+          osc.frequency.linearRampToValueAtTime(600, now + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+          break;
+        case 13: // Trill Chirp
+          osc.type = 'sine'; osc.frequency.setValueAtTime(1500, now);
+          osc.frequency.setValueAtTime(1800, now + 0.05);
+          osc.frequency.setValueAtTime(1500, now + 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+          break;
+        case 14: // Two-Tone Doorbell
+          osc.type = 'sine'; osc.frequency.setValueAtTime(659.25, now);
+          osc.frequency.setValueAtTime(523.25, now + 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+          osc.start(now); osc.stop(now + 0.7);
+          break;
+        case 15: // Radar Sweep
+          osc.type = 'sine'; osc.frequency.setValueAtTime(2000, now);
+          osc.frequency.exponentialRampToValueAtTime(500, now + 0.3);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.3);
+          break;
+        case 16: // Crystal Ring
+          osc.type = 'sine'; osc.frequency.setValueAtTime(2093, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+          osc.start(now); osc.stop(now + 1.0);
+          break;
+        case 17: // Bright Synth
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.start(now); osc.stop(now + 0.5);
+          break;
+        case 18: // Glockenspiel
+          osc.type = 'sine'; osc.frequency.setValueAtTime(1760, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.start(now); osc.stop(now + 0.6);
+          break;
+        case 19: // Low Whistle
+          osc.type = 'sine'; osc.frequency.setValueAtTime(350, now);
+          osc.frequency.linearRampToValueAtTime(450, now + 0.3);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now); osc.stop(now + 0.4);
+          break;
+      }
+    }
+
+    function previewSound() {
+      const snd = document.getElementById('soundSelect').value;
+      playAudioTone(snd, 0.8);
+    }
+
+    function playAlarmSound() {
+      const elapsed = (Date.now() - alarmStartTime) / 1000;
+      const volume = Math.min(1.0, 0.05 + (elapsed / 5) * 0.95);
+      const selectedSound = document.getElementById('soundSelect').value;
+      playAudioTone(selectedSound, volume);
+    }
+
+    function isQuietTime() {
+      const now = new Date();
+      const currentMins = now.getHours() * 60 + now.getMinutes();
+      const [startH, startM] = document.getElementById('quietStart').value.split(':').map(Number);
+      const [endH, endM] = document.getElementById('quietEnd').value.split(':').map(Number);
+      const startMins = startH * 60 + startM;
+      const endMins = endH * 60 + endM;
+
+      return startMins < endMins 
+        ? (currentMins >= startMins && currentMins < endMins)
+        : (currentMins >= startMins || currentMins < endMins);
+    }
+
+    function startSystem() {
+      saveSettings();
+      initAudio();
+      const minutes = parseInt(document.getElementById('intervalInput').value) || 30;
+      timeRemaining = minutes * 60;
+      
+      document.getElementById('startBtn').innerText = "Reset Timer";
+      document.getElementById('drinkBtn').disabled = true;
+      document.getElementById('snoozeBtn').disabled = true;
+      document.getElementById('status').innerText = "System active! Stay hydrated.";
+      
+      stopNotificationLoop();
+      runTimer();
+    }
+
+    function runTimer() {
+      clearInterval(timerInterval);
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        if (timeRemaining > 0) {
+          timeRemaining--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          if (isQuietTime()) {
+            document.getElementById('status').innerText = "Quiet Hours active. Sound paused.";
+            startSystem();
+          } else {
+            triggerWaterAlert();
+          }
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timeRemaining / 60);
+      const seconds = timeRemaining % 60;
+      document.getElementById('timer').innerText = 
+        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function triggerWaterAlert() {
+      isNotificationActive = true;
+      isWilting = true;
+      alarmStartTime = Date.now();
+      
+      updateMascotVisuals();
+      document.getElementById('status').innerText = "Time to drink water! Plant is thirsty!";
+      document.getElementById('drinkBtn').disabled = false;
+      document.getElementById('snoozeBtn').disabled = false;
+
+      // Enable screen flasher if toggle checked
+      if (document.getElementById('flashToggle').checked) {
+        document.body.classList.add('flash-alert');
+      }
+
+      playAlarmSound();
+      audioLoop = setInterval(playAlarmSound, 1200);
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("💧 Time to Drink Water!", {
+          body: "Your virtual plant needs water! Click 'I Drank Water' to save it.",
+          requireInteraction: true
+        });
+      }
+    }
+
+    function confirmDrink() {
+      stopNotificationLoop();
+      isWilting = false;
+      
+      const glassSize = parseInt(document.getElementById('glassInput').value) || 250;
+      currentIntake += glassSize;
+      
+      saveSettings();
+      updateUI();
+      
+      document.getElementById('status').innerText = `Awesome! Added ${glassSize} mL. Plant nourished!`;
+      startSystem();
+    }
+
+    function snoozeTimer() {
+      stopNotificationLoop();
+      isWilting = false;
+      updateMascotVisuals();
+      
+      timeRemaining = 5 * 60;
+      document.getElementById('drinkBtn').disabled = true;
+      document.getElementById('snoozeBtn').disabled = true;
+      document.getElementById('status').innerText = "Snoozed for 5 minutes.";
+      runTimer();
+    }
+
+    function stopNotificationLoop() {
+      isNotificationActive = false;
+      document.body.classList.remove('flash-alert');
+      if (audioLoop) {
+        clearInterval(audioLoop);
+        audioLoop = null;
+      }
+    }
+
+    // Dynamic Mascot Growth Logic
+    function updateMascotVisuals() {
+      const goal = parseInt(document.getElementById('goalInput').value) || 2000;
+      const pct = Math.min(100, Math.round((currentIntake / goal) * 100));
+      const mascot = document.getElementById('plantMascot');
+      const text = document.getElementById('plantStateText');
+
+      if (isWilting) {
+        mascot.innerText = "🥀";
+        mascot.style.transform = "rotate(-20deg) scale(0.9)";
+        mascot.style.filter = "grayscale(60%)";
+        text.innerText = "Wilting (Needs Water!)";
+        return;
+      }
+
+      mascot.style.transform = "none";
+      mascot.style.filter = "none";
+
+      if (pct === 0) {
+        mascot.innerText = "🌱"; text.innerText = "Sprout (Ready)";
+      } else if (pct < 35) {
+        mascot.innerText = "🌿"; text.innerText = "Growing Leaf (Happy)";
+      } else if (pct < 70) {
+        mascot.innerText = "🪴"; text.innerText = "Potted Plant (Healthy)";
+      } else if (pct < 100) {
+        mascot.innerText = "🌸"; text.innerText = "Blooming Flower (Thriving)";
+      } else {
+        mascot.innerText = "🌳"; text.innerText = "Mighty Tree (Goal Reached!)";
+      }
+    }
+
+    function updateUI() {
+      const goal = parseInt(document.getElementById('goalInput').value) || 2000;
+      const percentage = Math.min(100, Math.round((currentIntake / goal) * 100));
+      
+      document.getElementById('waterFill').style.height = `${percentage}%`;
+      document.getElementById('progressBar').style.width = `${percentage}%`;
+      document.getElementById('progressText').innerText = `${currentIntake} / ${goal} mL`;
+      
+      updateMascotVisuals();
+    }
+
+    function saveSettings() {
+      const data = {
+        interval: document.getElementById('intervalInput').value,
+        goal: document.getElementById('goalInput').value,
+        glass: document.getElementById('glassInput').value,
+        sound: document.getElementById('soundSelect').value,
+        qStart: document.getElementById('quietStart').value,
+        qEnd: document.getElementById('quietEnd').value,
+        flash: document.getElementById('flashToggle').checked,
+        intake: currentIntake,
+        lastDate: new Date().toDateString()
+      };
+      localStorage.setItem('waterReminderData', JSON.stringify(data));
+    }
+
+    function loadSettings() {
+      const saved = localStorage.getItem('waterReminderData');
+      if (saved) {
+        const data = JSON.parse(saved);
+        document.getElementById('intervalInput').value = data.interval || 30;
+        document.getElementById('goalInput').value = data.goal || 2000;
+        document.getElementById('glassInput').value = data.glass || 250;
+        document.getElementById('soundSelect').value = data.sound || 0;
+        document.getElementById('quietStart').value = data.qStart || "22:00";
+        document.getElementById('quietEnd').value = data.qEnd || "07:00";
+        document.getElementById('flashToggle').checked = data.flash !== undefined ? data.flash : true;
+        currentIntake = data.intake || 0;
+      }
+    }
+
+    function checkDateReset() {
+      const saved = localStorage.getItem('waterReminderData');
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data.lastDate !== new Date().toDateString()) {
+          currentIntake = 0;
+          saveSettings();
+        }
+      }
+    }
+
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) return alert("Browser does not support desktop notifications.");
+      Notification.requestPermission().then(p => {
+        if (p === "granted") document.getElementById('permBtn').style.display = 'none';
+      });
+    }
+  </script>
+</body>
+</html>
